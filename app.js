@@ -106,11 +106,7 @@ async function connectWallet() {
   if (!accounts || accounts.length === 0) throw new Error("No account selected.");
   await ensureBradburyNetwork();
   state.account = accounts[0];
-  state.client = createClient({
-    chain: testnetBradbury,
-    account: state.account,
-    endpoint: CONFIG.rpcUrl,
-  });
+  state.client = await makeClient(state.account);
   renderWallet();
   log(`Connected ${shortAddr(state.account)} on Bradbury`, "ok");
   await refreshAll();
@@ -140,9 +136,32 @@ function renderWallet() {
 
 // ---------- contract client (read-only client when wallet is absent) ----------
 
-function readClient() {
+// Try the primary Bradbury RPC first, fall back to the secondary RPC
+// if it is unreachable. Probes with a cheap eth_chainId call so a dead
+// primary fails fast instead of hanging the dApp.
+async function makeClient(account) {
+  const endpoints = [CONFIG.rpcUrl, CONFIG.rpcFallbackUrl].filter(Boolean);
+  let lastErr = null;
+  for (const endpoint of endpoints) {
+    const client = createClient({
+      chain: testnetBradbury,
+      ...(account ? { account } : {}),
+      endpoint,
+    });
+    try {
+      const chainId = await client.getChainId();
+      if (Number(chainId) === CONFIG.chainId) return client;
+      lastErr = new Error(`unexpected chainId ${chainId} from ${endpoint}`);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("All Bradbury RPC endpoints unreachable");
+}
+
+async function readClient() {
   if (state.client) return state.client;
-  return createClient({ chain: testnetBradbury, endpoint: CONFIG.rpcUrl });
+  return makeClient();
 }
 
 function requireContract() {
@@ -224,7 +243,7 @@ async function writeTx(functionName, args, opts = {}) {
 }
 
 async function readFn(functionName, args = []) {
-  const client = readClient();
+  const client = await readClient();
   const address = requireContract();
   return normalize(
     await client.readContract({ address, functionName, args })
@@ -539,10 +558,10 @@ function init() {
   $("withdrawBtn").addEventListener("click", doWithdraw);
   $("refreshBtn").addEventListener("click", refreshAll);
   if (window.ethereum) {
-    window.ethereum.on("accountsChanged", (accounts) => {
+    window.ethereum.on("accountsChanged", async (accounts) => {
       state.account = accounts[0] || null;
       state.client = state.account
-        ? createClient({ chain: testnetBradbury, account: state.account, endpoint: CONFIG.rpcUrl })
+        ? await makeClient(state.account)
         : null;
       renderWallet();
       refreshAll();
