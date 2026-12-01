@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Jury Escrow — GenLayer</title>
+  <meta name="description" content="Agent-to-agent escrow on GenLayer, settled by an AI jury under Optimistic Democracy consensus." />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" href="./logo.png" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./logo.png" alt="AI Jury Escrow logo" class="logo" />
+      <div>
+        <h1>AI Jury Escrow</h1>
+        <p class="tagline">Agent-to-agent escrow, settled by an AI jury — GenLayer Intelligent Contract</p>
+      </div>
+    </div>
+    <div class="wallet-box">
+      <span id="networkBadge" class="badge">Bradbury · chain 4221</span>
+      <button id="connectBtn" class="btn primary">Connect Wallet</button>
+      <span id="accountLabel" class="account hidden"></span>
+      <button id="disconnectBtn" class="btn ghost hidden">Disconnect</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="deployBanner" class="banner warn">
+      <strong>Contract status: <span id="deployStatus">checking…</span></strong>
+      <span id="deployDetail"></span>
+    </section>
+
+    <section class="card">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Fund</strong> — the buyer locks whole GEN in escrow for a seller, an item and a quantity.</li>
+        <li><strong>Claim delivery</strong> — the seller claims delivery and attaches web evidence (receipts, tracking pages).</li>
+        <li><strong>Confirm or dispute</strong> — the buyer confirms for a full release, or either side opens a dispute.</li>
+        <li><strong>AI jury verdict</strong> — independent AI validators read the evidence and vote; the verdict is enforced on-chain under <code>strict_eq</code> consensus.</li>
+        <li><strong>Appeal &amp; withdraw</strong> — either side may appeal (max 3, panel doubles each time); payouts are pulled from a claimable ledger.</li>
+      </ol>
+      <p class="muted">Security: evidence is treated as untrusted data (wrapped in <code>&lt;EVIDENCE&gt;</code> delimiters), programmatic facts come from contract state, and every verdict is validated on-chain before funds move. See <a href="https://github.com/jackspierrow/genlayer-ai-jury-escrow/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Create escrow</h2>
+      <form id="fundForm" class="form">
+        <label>Seller address
+          <input id="sellerInput" type="text" placeholder="0x…" required />
+        </label>
+        <label>Item <span class="muted">(1–64 chars, letters/numbers/space - _ . ,)</span>
+          <input id="itemInput" type="text" maxlength="64" placeholder="e.g. 10 GPU-hours of inference" required />
+        </label>
+        <div class="form-row">
+          <label>Quantity expected
+            <input id="qtyInput" type="number" min="1" step="1" value="1" required />
+          </label>
+          <label>Amount (whole GEN)
+            <input id="amountInput" type="number" min="1" step="1" value="1" required />
+          </label>
+          <label>Delivery deadline
+            <input id="deadlineInput" type="date" required />
+          </label>
+        </div>
+        <button type="submit" id="fundBtn" class="btn primary">Fund escrow</button>
+        <p id="fundMsg" class="msg"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>My claimable balance <span class="muted">(pull payouts)</span></h2>
+      <p><strong id="myBalance">—</strong> <span class="muted">GEN claimable</span></p>
+      <button id="withdrawBtn" class="btn">Withdraw my balance</button>
+      <p id="withdrawMsg" class="msg"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Escrows</h2>
+        <button id="refreshBtn" class="btn ghost">Refresh</button>
+      </div>
+      <p id="escrowCount" class="muted">—</p>
+      <div id="escrowList" class="escrow-list">
+        <p class="muted">No escrows loaded yet.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Activity log</h2>
+      <ul id="logList" class="log"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/jackspierrow/genlayer-ai-jury-escrow" target="_blank" rel="noopener">GitHub repo</a> ·
+    <a href="https://explorer-bradbury.genlayer.com" target="_blank" rel="noopener">Bradbury explorer</a> ·
+    <a href="https://testnet-faucet.genlayer.foundation" target="_blank" rel="noopener">GEN faucet</a> ·
+    <a href="https://docs.genlayer.com" target="_blank" rel="noopener">GenLayer docs</a>
+    <p class="muted">Built for the GenLayer Season 2 Builder program (Intelligent Contracts). Testnet only — GEN has no monetary value.</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
